@@ -15,30 +15,33 @@ const connectDB = async () => {
       useNewUrlParser: true,
       useUnifiedTopology: true,
     });
-    console.log(" MongoDB Connected");
+    console.log("✅ MongoDB Connected");
   } catch (err) {
-    console.error("MongoDB Connection Error:", err);
+    console.error("❌ MongoDB Connection Error:", err);
     process.exit(1);
   }
 };
 
 const seedData = async () => {
   try {
-    console.log(" Clearing old data...");
+    console.log("🧹 Clearing old data...");
     const collections = mongoose.connection.collections;
     for (const key in collections) {
       const collection = collections[key];
       await collection.deleteMany({});
     }
-    console.log(" Old data cleared.");
+    console.log("✅ Old data cleared.");
 
+    // Password hashing
     const salt = await bcrypt.genSalt(10);
     const hashedAdminPassword = await bcrypt.hash("admin123", salt);
     const hashedStudentPassword = await bcrypt.hash("student123", salt);
 
+    // Create Categories
     const fiction = await BookCategory.create({ categoryName: "Fiction" });
     const science = await BookCategory.create({ categoryName: "Science" });
 
+    // Create Books
     const book1 = await Book.create({
       bookName: "The Great Gatsby",
       author: "F. Scott Fitzgerald",
@@ -53,11 +56,21 @@ const seedData = async () => {
       categories: [science._id],
     });
 
-    fiction.books.push(book1._id);
+    // ✅ New book added here
+    const book3 = await Book.create({
+      bookName: "To Kill a Mockingbird",
+      author: "Harper Lee",
+      bookCountAvailable: 4,
+      categories: [fiction._id],
+    });
+
+    // Link books to categories
+    fiction.books.push(book1._id, book3._id);
     science.books.push(book2._id);
     await fiction.save();
     await science.save();
 
+    // Create Users
     const adminUser = await User.create({
       userType: "Staff",
       userFullName: "Admin Librarian",
@@ -84,6 +97,7 @@ const seedData = async () => {
       isAdmin: false,
     });
 
+    // Create a Book Transaction
     const transaction = await BookTransaction.create({
       bookId: book1._id.toString(),
       borrowerId: studentUser.admissionId,
@@ -94,18 +108,19 @@ const seedData = async () => {
       toDate: "2025-10-10",
     });
 
+    // Link transaction to user and book
     studentUser.activeTransactions.push(transaction._id);
     await studentUser.save();
 
     book1.transactions.push(transaction._id);
     await book1.save();
 
-    console.log("Dummy data inserted successfully!");
+    console.log("✅ Dummy data inserted successfully!");
   } catch (err) {
-    console.error("Data Seeding Error:", err);
+    console.error("❌ Data Seeding Error:", err);
   } finally {
     await mongoose.connection.close();
-    console.log(" MongoDB Disconnected");
+    console.log("🔌 MongoDB Disconnected");
     process.exit(0);
   }
 };
